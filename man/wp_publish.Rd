@@ -2,19 +2,37 @@
 % Please edit documentation in R/wp_publish.R
 \name{wp_publish}
 \alias{wp_publish}
-\title{Publish a Quarto document to WordPress}
+\title{Publish a Quarto document to WordPress as a draft}
 \usage{
-wp_publish(input = NULL, status = "draft")
+wp_publish(input = NULL, render = TRUE)
 }
 \arguments{
-\item{input}{Path to a Quarto document. If \code{NULL}, the currently active
-source document in RStudio or Positron is used via \code{rstudioapi}.}
+\item{input}{Path to a Quarto document. If \code{NULL}, the active source
+document in RStudio or Positron is used.}
 
-\item{status}{WordPress post status.}
+\item{render}{If \code{TRUE}, the document is rendered with Quarto first. If
+\code{FALSE}, the HTML file next to the \code{.qmd} file with the same name is
+used. A warning is given if it is older than the \code{.qmd} file.}
 }
 \value{
-An object of class \code{quartowp_post}.
+An object of class \code{quartowp_post}, invisibly. It is a list with
+the elements \code{id}, \code{status}, \code{link} (preview), \code{edit_url} (editor in the
+WordPress dashboard), \code{title}, and \code{media} (a data frame of the uploaded
+images). Printing it tells you whether a draft was created and where to
+find it.
 }
 \description{
-Publish a Quarto document to WordPress
+Renders a Quarto document (or uses its already rendered HTML), uploads
+the images to the WordPress media library, and creates a WordPress
+\strong{draft} from the title and the text. Nothing is ever published:
+the post status is always \code{"draft"}. The source code of executed code
+cells is removed, their results (tables, figures, printed output) stay.
+}
+\details{
+Images are uploaded before the draft is created. If something fails
+during the upload, images uploaded so far stay in the media library, but
+no draft is created.
+
+The site address and the credentials are read from the environment
+variables \code{QUARTOWP_URL}, \code{QUARTOWP_USER} and \code{QUARTOWP_APP_PASSWORD}.
 }

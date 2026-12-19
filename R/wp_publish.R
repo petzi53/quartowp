@@ -1,32 +1,35 @@
-#' Publish a Quarto document to WordPress
+#' Publish a Quarto document to WordPress as a draft
 #'
-#' @param input Path to a Quarto document. If `NULL`, the currently active
-#'   source document in RStudio or Positron is used via `rstudioapi`.
-#' @param status WordPress post status.
+#' Renders a Quarto document (or uses its already rendered HTML), uploads
+#' the images to the WordPress media library, and creates a WordPress
+#' **draft** from the title and the text. Nothing is ever published:
+#' the post status is always `"draft"`. The source code of executed code
+#' cells is removed, their results (tables, figures, printed output) stay.
 #'
-#' @return An object of class `quartowp_post`.
+#' Images are uploaded before the draft is created. If something fails
+#' during the upload, images uploaded so far stay in the media library, but
+#' no draft is created.
+#'
+#' The site address and the credentials are read from the environment
+#' variables `QUARTOWP_URL`, `QUARTOWP_USER` and `QUARTOWP_APP_PASSWORD`.
+#'
+#' @param input Path to a Quarto document. If `NULL`, the active source
+#'   document in RStudio or Positron is used.
+#' @param render If `TRUE`, the document is rendered with Quarto first. If
+#'   `FALSE`, the HTML file next to the `.qmd` file with the same name is
+#'   used. A warning is given if it is older than the `.qmd` file.
+#'
+#' @return An object of class `quartowp_post`, invisibly. It is a list with
+#'   the elements `id`, `status`, `link` (preview), `edit_url` (editor in the
+#'   WordPress dashboard), `title`, and `media` (a data frame of the uploaded
+#'   images). Printing it tells you whether a draft was created and where to
+#'   find it.
 #' @export
-wp_publish <- function(input = NULL, status = "draft") {
+wp_publish <- function(input = NULL, render = TRUE) {
 
     # If no input is supplied, use the active source document
-    # in RStudio or Positron.
     if (is.null(input)) {
-        if (!requireNamespace("rstudioapi", quietly = TRUE) ||
-            !rstudioapi::isAvailable()) {
-            stop(
-                "No input file supplied and RStudio or Positron is not available.",
-                call. = FALSE
-            )
-        }
-
-        input <- rstudioapi::getSourceEditorContext()$path
-
-        if (!nzchar(input)) {
-            stop(
-                "No input file supplied and no saved source document is active.",
-                call. = FALSE
-            )
-        }
+        input <- wp_active_file()
     }
 
     # Check that the input file exists.
@@ -46,23 +49,88 @@ wp_publish <- function(input = NULL, status = "draft") {
         )
     }
 
-    # Validate the requested WordPress post status.
-    status <- match.arg(
-        status,
-        choices = c("draft", "publish")
-    )
+    if (!is.logical(render) || length(render) != 1 || is.na(render)) {
+        stop("`render` must be TRUE or FALSE.", call. = FALSE)
+    }
 
-    # Render the Quarto document.
-    rendered <- quarto_render(input)
+    # Fail early on missing settings, before rendering and uploading
+    wp_site_url()
+    wp_credentials()
 
-    # Extract title from the rendered Quarto document
+    if (render) {
+        cli::cli_alert_info("Rendering the Quarto document")
+        rendered <- quarto_render(input)
+    } else {
+        rendered <- wp_rendered_html(input)
+    }
+
     title <- html_title(rendered)
 
-    # Extract the HTML content for the WordPress post body.
-    content <- html_content(html_read(rendered))
+    # Code is removed first, so that no image of removed code is uploaded
+    html <- html_read(rendered)
 
-    # Create the result object.
-    payload <- wp_post_data(title, content, status)
+    # Check all image files before the first upload
+    paths <- html_image_paths(html, dirname(rendered))
 
-    payload
+    media <- wp_upload_images(paths)
+
+    # Point the images in the text to the uploaded files
+    urls <- media$source_url
+    names(urls) <- names(paths)
+    html_replace_images(html, urls)
+
+    content <- html_content(html)
+
+    # The status is fixed: quartowp creates drafts only
+    data <- wp_post_data(title, content, "draft")
+
+    cli::cli_alert_info("Creating the draft in WordPress")
+    post <- wp_post_create(data)
+
+    result <- new_quartowp_post(post, title, media)
+
+    invisible(result)
+}
+
+#' Upload several image files to WordPress
+#'
+#' @param paths A named character vector of file paths, see
+#'   [html_image_paths()].
+#'
+#' @return A data frame with one row per image and the columns `file`,
+#'   `id` and `source_url`, in the order of `paths`.
+#'
+#' @keywords internal
+wp_upload_images <- function(paths) {
+    n_images <- length(paths)
+    uploads <- vector("list", n_images)
+
+    for (i in seq_len(n_images)) {
+        file_name <- basename(paths[[i]])
+        cli::cli_alert_info("Uploading image {i} of {n_images}: {file_name}")
+
+        uploads[[i]] <- tryCatch(
+            wp_upload_media(paths[[i]]),
+            error = function(cnd) {
+                n_done <- i - 1
+                stop(
+                    "Could not upload ", file_name, " (", n_done, " of ",
+                    n_images, " images uploaded before). ",
+                    conditionMessage(cnd),
+                    call. = FALSE
+                )
+            }
+        )
+    }
+
+    data.frame(
+        file = unname(paths),
+        id = vapply(uploads, function(upload) as.integer(upload$id), integer(1)),
+        source_url = vapply(
+            uploads,
+            function(upload) upload$source_url,
+            character(1)
+        ),
+        stringsAsFactors = FALSE
+    )
 }

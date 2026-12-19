@@ -1,29 +1,10 @@
 # All tests use mocked HTTP responses: nothing is sent over the network.
 
-local_wp_environment <- function(env = parent.frame()) {
-    withr::local_envvar(
-        QUARTOWP_URL = "https://example.com",
-        QUARTOWP_USER = "user",
-        QUARTOWP_APP_PASSWORD = "secret",
-        .local_envir = env
-    )
-}
-
 # A tiny file with the given name in a temporary folder
 local_image <- function(name = "plot-1.png", env = parent.frame()) {
     path <- file.path(withr::local_tempdir(.local_envir = env), name)
     writeBin(as.raw(1:10), path)
     path
-}
-
-media_response <- function() {
-    httr2::response_json(
-        status_code = 201L,
-        body = list(
-            id = 815L,
-            source_url = "https://example.com/wp-content/uploads/plot-1.png"
-        )
-    )
 }
 
 test_that("media_mime_type knows the supported image types", {
