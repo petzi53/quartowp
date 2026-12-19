@@ -17,7 +17,7 @@ URL: https://github.com/petzi53/quartowp
 BugReports: https://github.com/petzi53/quartowp/issues
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-Config/roxygen2/version: 8.1.0
+Config/roxygen2/version: 8.1.2
 Suggests: 
     rstudioapi,
     testthat (>= 3.0.0),
