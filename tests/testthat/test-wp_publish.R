@@ -303,6 +303,7 @@ test_that("wp_publish keeps the code if code is TRUE", {
     body <- c(
         '<div class="cell">',
         '<div class="sourceCode cell-code"><pre><code>shown_code()</code></pre></div>',
+        '<button class="code-copy-button"><i class="bi"></i></button>',
         '<div class="cell-output-display"><p>Result</p></div>',
         "</div>"
     )
@@ -314,6 +315,7 @@ test_that("wp_publish keeps the code if code is TRUE", {
     content <- wordpress$requests[[1]]$body$data$content
     expect_match(content, "shown_code()", fixed = TRUE)
     expect_match(content, "Result", fixed = TRUE)
+    expect_false(grepl("<button", content, fixed = TRUE))
 })
 
 test_that("wp_publish uploads images of kept code, but not of removed code", {

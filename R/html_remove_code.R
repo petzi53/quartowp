@@ -38,6 +38,30 @@ html_remove_code <- function(html) {
     invisible(html)
 }
 
+#' Remove the copy buttons of code blocks from rendered Quarto HTML
+#'
+#' Quarto puts a "copy to clipboard" button after every code block. It needs
+#' Quarto's CSS and JavaScript. Without them the button does nothing and may
+#' show up as an empty button in WordPress, depending on the theme. The code
+#' block itself stays.
+#'
+#' The document is modified in place, like in [html_remove_code()].
+#'
+#' @param html An `xml_document` created by `xml2::read_html()`.
+#'
+#' @return The modified `html` document, invisibly.
+#'
+#' @keywords internal
+html_remove_copy_buttons <- function(html) {
+    buttons <- xml2::xml_find_all(
+        html,
+        paste0("//", xpath_has_class("button", "code-copy-button"))
+    )
+    xml2::xml_remove(buttons)
+
+    invisible(html)
+}
+
 #' Build an XPath expression for an element with a given CSS class
 #'
 #' XPath has no direct "has class" test. The class attribute is padded

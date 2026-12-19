@@ -77,9 +77,10 @@ wp_publish("index.qmd", render = FALSE)
 wp_publish("index.qmd", code = TRUE)
 ```
 
-With `code = TRUE`, the code is taken over as the HTML Quarto wrote it.
-Quarto’s styles and scripts are not sent, so syntax highlighting, copy
-buttons and folded code may look different in WordPress.
+With `code = TRUE`, the code is taken over as the HTML Quarto wrote it,
+except for the copy buttons, which need Quarto’s scripts. Quarto’s
+styles are not sent, so syntax highlighting and folded code may look
+different in WordPress.
 
 The result is an object of class `quartowp_post` (returned invisibly)
 with the post ID, the preview link, the link to the editor in the

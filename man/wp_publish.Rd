@@ -33,9 +33,10 @@ executed code cells is removed and their results (tables, figures, printed
 output) stay. With \code{code = TRUE}, the code is kept as well.
 }
 \details{
-The code is taken over as the HTML Quarto wrote it. Quarto's styles and
-scripts are not sent, so syntax highlighting, copy buttons and folded code
-may look different in WordPress, depending on your theme.
+The code is taken over as the HTML Quarto wrote it, except for the copy
+buttons, which need Quarto's scripts. Quarto's styles are not sent either,
+so syntax highlighting and folded code may look different in WordPress,
+depending on your theme.
 
 Images are uploaded before the draft is created. If something fails
 during the upload, images uploaded so far stay in the media library, but

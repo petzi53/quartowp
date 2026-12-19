@@ -126,3 +126,22 @@ test_that("html_content removes executed code but keeps tables and figures", {
     expect_match(result, "cell value", fixed = TRUE)
     expect_match(result, "fig/plot.png", fixed = TRUE)
 })
+
+test_that("html_remove_copy_buttons removes the buttons and keeps the code", {
+    html <- xml2::read_html(paste0(
+        "<html><body><main>",
+        '<div class="code-copy-outer-scaffold">',
+        '<div class="sourceCode cell-code"><pre><code>x <- 1</code></pre></div>',
+        '<button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button>',
+        "</div>",
+        '<button class="code-copy-button-extra">other</button>',
+        "</main></body></html>"
+    ))
+
+    html_remove_copy_buttons(html)
+
+    expect_length(xml2::xml_find_all(html, "//button[@class = 'code-copy-button']"), 0)
+    expect_length(xml2::xml_find_all(html, "//div[contains(@class, 'cell-code')]"), 1)
+    # A different class name is not matched
+    expect_length(xml2::xml_find_all(html, "//button"), 1)
+})

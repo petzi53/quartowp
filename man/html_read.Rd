@@ -24,6 +24,7 @@ content.
 \details{
 The code is removed first on purpose: images that belong to removed
 parts of the document must not be uploaded. If the code is kept, the HTML
-of the code cells stays as Quarto wrote it.
+of the code cells stays as Quarto wrote it, except for the copy buttons
+(see \code{\link[=html_remove_copy_buttons]{html_remove_copy_buttons()}}).
 }
 \keyword{internal}

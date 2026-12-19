@@ -8,7 +8,8 @@
 #'
 #' The code is removed first on purpose: images that belong to removed
 #' parts of the document must not be uploaded. If the code is kept, the HTML
-#' of the code cells stays as Quarto wrote it.
+#' of the code cells stays as Quarto wrote it, except for the copy buttons
+#' (see [html_remove_copy_buttons()]).
 #'
 #' @param file Path to a rendered HTML file.
 #' @param code If `TRUE`, the source code of code cells is kept.
@@ -19,7 +20,9 @@
 html_read <- function(file, code = FALSE) {
     html <- xml2::read_html(file)
 
-    if (!code) {
+    if (code) {
+        html_remove_copy_buttons(html)
+    } else {
         html_remove_code(html)
     }
 
