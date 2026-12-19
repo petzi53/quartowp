@@ -113,3 +113,55 @@ test_that("html_content turns a changed document into the post content", {
     expect_match(result, 'src="https://wp.example/plot.png"', fixed = TRUE)
     expect_false(grepl('src="plot.png"', result, fixed = TRUE))
 })
+
+test_that("html_content leaves no blank lines after code was removed", {
+    html <- tempfile(fileext = ".html")
+
+    writeLines(
+        c(
+            "<html><body><main>",
+            '<div class="cell">',
+            '<div class="sourceCode cell-code"><pre><code>x <- 1</code></pre></div>',
+            '<div class="cell-output-display"><p>Result</p></div>',
+            "</div>",
+            "</main></body></html>"
+        ),
+        html
+    )
+
+    result <- html_content(html_read(html))
+
+    expect_match(result, "Result", fixed = TRUE)
+    expect_false(grepl("\n\n", result, fixed = TRUE))
+})
+
+test_that("html_collapse_blank_lines replaces blank lines by one line break", {
+    expect_equal(
+        html_collapse_blank_lines("<p>a</p>\n\n\n<p>b</p>"),
+        "<p>a</p>\n<p>b</p>"
+    )
+    # Lines with only spaces or tabs count as blank
+    expect_equal(
+        html_collapse_blank_lines("<p>a</p>\n \t\n<p>b</p>"),
+        "<p>a</p>\n<p>b</p>"
+    )
+    # Single line breaks stay
+    expect_equal(
+        html_collapse_blank_lines("<p>a</p>\n<p>b</p>"),
+        "<p>a</p>\n<p>b</p>"
+    )
+})
+
+test_that("html_collapse_blank_lines keeps blank lines inside <pre>", {
+    x <- "<p>a</p>\n\n<pre>x\n\n\ny</pre>\n\n<pre class=\"r\">p\n\nq</pre>\n\n<p>b</p>"
+
+    expect_equal(
+        html_collapse_blank_lines(x),
+        "<p>a</p>\n<pre>x\n\n\ny</pre>\n<pre class=\"r\">p\n\nq</pre>\n<p>b</p>"
+    )
+})
+
+test_that("html_collapse_blank_lines handles empty text and text without <pre>", {
+    expect_equal(html_collapse_blank_lines(""), "")
+    expect_equal(html_collapse_blank_lines("<p>a</p>"), "<p>a</p>")
+})
