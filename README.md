@@ -20,7 +20,7 @@ from it:
   rendered),
 - takes the title and the text from the rendered HTML,
 - removes the source code of executed code cells and keeps their results
-  (tables, figures, printed output),
+  (tables, figures, printed output); with `code = TRUE` the code stays,
 - uploads local images to the WordPress media library and points the
   text to the uploaded files,
 - creates the draft through the WordPress REST API and tells you where
@@ -72,7 +72,14 @@ wp_publish()
 
 # Use the HTML file next to index.qmd instead of rendering again
 wp_publish("index.qmd", render = FALSE)
+
+# Keep the source code of code cells in the post
+wp_publish("index.qmd", code = TRUE)
 ```
+
+With `code = TRUE`, the code is taken over as the HTML Quarto wrote it.
+Quarto’s styles and scripts are not sent, so syntax highlighting, copy
+buttons and folded code may look different in WordPress.
 
 The result is an object of class `quartowp_post` (returned invisibly)
 with the post ID, the preview link, the link to the editor in the

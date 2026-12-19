@@ -4,7 +4,7 @@
 \alias{wp_publish}
 \title{Publish a Quarto document to WordPress as a draft}
 \usage{
-wp_publish(input = NULL, render = TRUE)
+wp_publish(input = NULL, render = TRUE, code = FALSE)
 }
 \arguments{
 \item{input}{Path to a Quarto document. If \code{NULL}, the active source
@@ -13,6 +13,9 @@ document in RStudio or Positron is used.}
 \item{render}{If \code{TRUE}, the document is rendered with Quarto first. If
 \code{FALSE}, the HTML file next to the \code{.qmd} file with the same name is
 used. A warning is given if it is older than the \code{.qmd} file.}
+
+\item{code}{If \code{TRUE}, the source code of executed code cells stays in the
+post. If \code{FALSE} (the default), only their results are kept.}
 }
 \value{
 An object of class \code{quartowp_post}, invisibly. It is a list with
@@ -25,10 +28,15 @@ find it.
 Renders a Quarto document (or uses its already rendered HTML), uploads
 the images to the WordPress media library, and creates a WordPress
 \strong{draft} from the title and the text. Nothing is ever published:
-the post status is always \code{"draft"}. The source code of executed code
-cells is removed, their results (tables, figures, printed output) stay.
+the post status is always \code{"draft"}. By default, the source code of
+executed code cells is removed and their results (tables, figures, printed
+output) stay. With \code{code = TRUE}, the code is kept as well.
 }
 \details{
+The code is taken over as the HTML Quarto wrote it. Quarto's styles and
+scripts are not sent, so syntax highlighting, copy buttons and folded code
+may look different in WordPress, depending on your theme.
+
 Images are uploaded before the draft is created. If something fails
 during the upload, images uploaded so far stay in the media library, but
 no draft is created.

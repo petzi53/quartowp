@@ -291,6 +291,48 @@ test_that("wp_publish keeps tables and leaves out the code", {
     expect_false(grepl("removed.png", content, fixed = TRUE))
 })
 
+test_that("wp_publish rejects an invalid code argument", {
+    qmd <- local_post_files()
+
+    expect_error(wp_publish(qmd, code = "yes"), "must be TRUE or FALSE")
+    expect_error(wp_publish(qmd, code = NA), "must be TRUE or FALSE")
+})
+
+test_that("wp_publish keeps the code if code is TRUE", {
+    local_wp_environment()
+    body <- c(
+        '<div class="cell">',
+        '<div class="sourceCode cell-code"><pre><code>shown_code()</code></pre></div>',
+        '<div class="cell-output-display"><p>Result</p></div>',
+        "</div>"
+    )
+    qmd <- local_post_files(body)
+    wordpress <- local_wordpress()
+
+    suppressMessages(wp_publish(qmd, render = FALSE, code = TRUE))
+
+    content <- wordpress$requests[[1]]$body$data$content
+    expect_match(content, "shown_code()", fixed = TRUE)
+    expect_match(content, "Result", fixed = TRUE)
+})
+
+test_that("wp_publish uploads images of kept code, but not of removed code", {
+    local_wp_environment()
+    body <- '<div class="sourceCode cell-code"><p><img src="in-code.png"></p></div>'
+    qmd <- local_post_files(body)
+    writeBin(as.raw(1:10), file.path(dirname(qmd), "in-code.png"))
+
+    wordpress <- local_wordpress()
+    suppressMessages(wp_publish(qmd, render = FALSE))
+    # Code removed: only the draft is created
+    expect_length(wordpress$requests, 1)
+
+    wordpress <- local_wordpress()
+    suppressMessages(wp_publish(qmd, render = FALSE, code = TRUE))
+    # Code kept: the image is uploaded first
+    expect_length(wordpress$requests, 2)
+})
+
 test_that("wp_publish reports a draft that WordPress rejects", {
     local_wp_environment()
     qmd <- local_post_files()

@@ -4,22 +4,26 @@
 \alias{html_read}
 \title{Read rendered Quarto HTML for further processing}
 \usage{
-html_read(file)
+html_read(file, code = FALSE)
 }
 \arguments{
 \item{file}{Path to a rendered HTML file.}
+
+\item{code}{If \code{TRUE}, the source code of code cells is kept.}
 }
 \value{
 An \code{xml_document}.
 }
 \description{
-Reads the file and removes the source code of executed code cells (see
-\code{\link[=html_remove_code]{html_remove_code()}}). The result is a parsed document that can be
-changed step by step, for example by \code{\link[=html_replace_images]{html_replace_images()}}, before
-\code{\link[=html_content]{html_content()}} turns it into the post content.
+Reads the file and, unless \code{code = TRUE}, removes the source code of
+executed code cells (see \code{\link[=html_remove_code]{html_remove_code()}}). The result is a parsed
+document that can be changed step by step, for example by
+\code{\link[=html_replace_images]{html_replace_images()}}, before \code{\link[=html_content]{html_content()}} turns it into the post
+content.
 }
 \details{
 The code is removed first on purpose: images that belong to removed
-parts of the document must not be uploaded.
+parts of the document must not be uploaded. If the code is kept, the HTML
+of the code cells stays as Quarto wrote it.
 }
 \keyword{internal}

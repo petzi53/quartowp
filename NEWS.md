@@ -5,6 +5,10 @@
   removes the code of executed code cells, keeps tables and other results,
   uploads local images to the media library, and returns a `quartowp_post`
   object that tells you where to find the draft.
+* `wp_publish()` has a new argument `code`. With `code = TRUE`, the source
+  code of executed code cells stays in the post. The default is `FALSE`.
+* Blank lines in the HTML are collapsed before the post is sent, so that
+  WordPress adds no extra vertical space.
 * Only drafts are created: the post status is fixed to `"draft"`.
 * Errors from WordPress (for example 401, 403, or 500) are reported with the
   message from WordPress and a hint.
