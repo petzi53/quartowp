@@ -7,3 +7,4 @@
 ^\.github$
 ^_archive$
 ^\.posit/assistant$
+^AGENTS\.md$
