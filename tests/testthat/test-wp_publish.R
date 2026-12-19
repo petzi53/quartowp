@@ -205,6 +205,112 @@ test_that("wp_publish sends nothing if an image file is missing", {
     )
 })
 
+test_that("wp_publish uploads several images and keeps each in its place", {
+    local_wp_environment()
+    body <- c(
+        '<p><img src="post_files/a.png"></p>',
+        '<p>Text between the images.</p>',
+        '<p><img src="post_files/b.png"></p>',
+        # The same file twice must be uploaded only once
+        '<p><img src="post_files/a.png"></p>',
+        '<p><img src="https://example.org/external.png"></p>'
+    )
+    qmd <- local_post_files(body)
+    dir.create(file.path(dirname(qmd), "post_files"))
+    for (name in c("a.png", "b.png")) {
+        writeBin(as.raw(1:10), file.path(dirname(qmd), "post_files", name))
+    }
+
+    # Each upload gets its own id and address, derived from the file name
+    sent <- list()
+    httr2::local_mocked_responses(function(req) {
+        sent[[length(sent) + 1]] <<- req
+        if (!grepl("/media$", req$url)) {
+            return(draft_response())
+        }
+        name <- sub('^.*filename="(.*)"$', "\\1",
+                    req$headers[["Content-Disposition"]])
+        httr2::response_json(
+            status_code = 201L,
+            body = list(
+                id = if (name == "a.png") 1L else 2L,
+                source_url = paste0("https://example.com/wp-content/uploads/", name)
+            )
+        )
+    })
+
+    result <- suppressMessages(wp_publish(qmd, render = FALSE))
+
+    # Two uploads (not three), then the draft
+    urls <- vapply(sent, function(req) req$url, character(1))
+    expect_equal(
+        urls,
+        c(rep("https://example.com/wp-json/wp/v2/media", 2),
+          "https://example.com/wp-json/wp/v2/posts")
+    )
+    expect_equal(basename(result$media$file), c("a.png", "b.png"))
+    expect_equal(result$media$id, 1:2)
+
+    content <- sent[[3]]$body$data$content
+    pos_a <- gregexpr("uploads/a.png", content, fixed = TRUE)[[1]]
+    pos_b <- gregexpr("uploads/b.png", content, fixed = TRUE)[[1]]
+    expect_length(pos_a, 2)
+    expect_length(pos_b, 1)
+    # Order in the text is kept: a, b, a
+    expect_equal(order(c(pos_a, pos_b)), c(1, 3, 2))
+    expect_false(grepl("post_files/", content, fixed = TRUE))
+    # External images are not touched
+    expect_match(content, 'src="https://example.org/external.png"', fixed = TRUE)
+})
+
+test_that("wp_publish keeps tables and leaves out the code", {
+    local_wp_environment()
+    body <- c(
+        '<div class="cell">',
+        '<div class="sourceCode cell-code"><pre>secret_code()</pre></div>',
+        # An image that belongs to removed code must not be looked for
+        '<div class="sourceCode cell-code"><img src="removed.png"></div>',
+        '<div class="cell-output-display">',
+        '<table class="table"><tr><th>x</th></tr><tr><td>42</td></tr></table>',
+        "</div>",
+        "</div>"
+    )
+    qmd <- local_post_files(body)
+    wordpress <- local_wordpress()
+
+    result <- suppressMessages(wp_publish(qmd, render = FALSE))
+
+    # No upload: the only image was part of the removed code
+    expect_length(wordpress$requests, 1)
+    expect_equal(nrow(result$media), 0)
+
+    content <- wordpress$requests[[1]]$body$data$content
+    expect_match(content, "<table", fixed = TRUE)
+    expect_match(content, "<td>42</td>", fixed = TRUE)
+    expect_false(grepl("secret_code", content, fixed = TRUE))
+    expect_false(grepl("removed.png", content, fixed = TRUE))
+})
+
+test_that("wp_publish reports a draft that WordPress rejects", {
+    local_wp_environment()
+    qmd <- local_post_files()
+    sent_urls <- character()
+    httr2::local_mocked_responses(function(req) {
+        sent_urls <<- c(sent_urls, req$url)
+        httr2::response_json(
+            status_code = 403L,
+            body = list(message = "Sorry, you are not allowed to create posts.")
+        )
+    })
+
+    # The message tells what WordPress said, and no result is returned
+    expect_error(
+        suppressMessages(wp_publish(qmd, render = FALSE)),
+        "not allowed to create posts"
+    )
+    expect_equal(sent_urls, "https://example.com/wp-json/wp/v2/posts")
+})
+
 test_that("wp_publish uses the active document if input is NULL", {
     local_wp_environment()
     qmd <- local_post_files()
