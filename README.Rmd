@@ -21,30 +21,22 @@ knitr::opts_chunk$set(
 
 {**quartowp**} is an R package for publishing Quarto documents to WordPress.
 
-## Project goal
+## What it does
 
-The goal of {**quartowp**} is to make it easy to publish a rendered Quarto
-document to WordPress without manually copying text, uploading figures,
-and recreating tables.
+`wp_publish()` takes a Quarto document and creates a WordPress **draft**
+from it:
 
-The package is intended to bridge the gap between a reproducible
-Quarto workflow and WordPress publishing.
+- renders the document with Quarto (or uses the HTML you already rendered),
+- takes the title and the text from the rendered HTML,
+- removes the source code of executed code cells and keeps their results
+  (tables, figures, printed output),
+- uploads local images to the WordPress media library and points the text to
+  the uploaded files,
+- creates the draft through the WordPress REST API and tells you where to
+  find it.
 
-## Planned functionality
-
-{**quartowp**} is currently under development.
-
-The planned workflow includes:
-
-- rendering a Quarto document,
-- extracting the generated HTML content,
-- uploading figures and other media to the WordPress media library,
-- updating image references in the generated HTML,
-- preserving tables and other rendered output,
-- and creating or updating a WordPress post through the WordPress REST API.
-
-The aim is to keep the source document, analysis, figures, tables, and
-WordPress publication in one reproducible workflow.
+Nothing is ever published: the post status is always `"draft"`. You review
+the draft in the WordPress dashboard and publish it there.
 
 ## Installation
 
@@ -62,23 +54,57 @@ Alternatively, using remotes:
 remotes::install_github("petzi53/quartowp")
 ```
 
-## Planned usage
+## Setup
 
-The intended interface should eventually be as simple as:
+{**quartowp**} needs the [Quarto CLI](https://quarto.org) and a WordPress
+site with the REST API enabled. Authentication uses a WordPress
+[application password](https://wordpress.org/documentation/article/application-passwords/)
+(not your login password). Store the settings as environment variables, for
+example in your user-level `.Renviron` (`usethis::edit_r_environ()`):
+
+```
+QUARTOWP_URL=https://your-site.example
+QUARTOWP_USER=your-user-name
+QUARTOWP_APP_PASSWORD=xxxx xxxx xxxx xxxx xxxx xxxx
+```
+
+## Usage
 
 ```{r eval=FALSE}
 library(quartowp)
 
+# Render the document and create a draft
 wp_publish("index.qmd")
+
+# Use the active document in RStudio or Positron
+wp_publish()
+
+# Use the HTML file next to index.qmd instead of rendering again
+wp_publish("index.qmd", render = FALSE)
 ```
 
-`wp_publish()` is planned to render the Quarto document, process its
-generated content and media, and publish the result to a configured
-WordPress site.
+The result is an object of class `quartowp_post` (returned invisibly) with
+the post ID, the preview link, the link to the editor in the WordPress
+dashboard, the title, and the uploaded images. Printing it tells you where
+to find the draft.
+
+## Limitations of version 1
+
+- Only new drafts: no update of existing posts and no publishing.
+- Only title and text: no categories, tags, or featured image.
+- Only images are uploaded as media (png, jpg, jpeg, gif, webp). SVG is
+  rejected by WordPress by default.
+- `embed-resources: true` is not supported, because the images are then
+  embedded in the HTML.
+- No Quarto projects with their own output folder.
+- No Quarto CSS or JavaScript: the look of tables and figures depends on your
+  WordPress theme. Cross-references, footnotes, and math stay plain HTML, and
+  WordPress may filter some HTML elements depending on the user role.
+- If an image upload fails, images uploaded before stay in the media
+  library, but no draft is created.
 
 ## Development status
 
-{**quartowp**} is at an early stage of development. The API described above
-is a design goal and may change as the package develops.
+{**quartowp**} is at an early stage of development and the API may change.
 
 Contributions, suggestions, and issue reports are welcome.
