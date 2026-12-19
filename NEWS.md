@@ -10,6 +10,10 @@
   buttons. The default is `FALSE`.
 * Blank lines in the HTML are collapsed before the post is sent, so that
   WordPress does not turn them into empty paragraphs or line breaks.
+* The `<section>` elements that Quarto puts around every heading are
+  removed, and their `id` moves to the heading. Many themes (for example
+  Twenty Twenty) give `section` a large vertical padding, which showed up
+  as big gaps between the parts of a post.
 * Only drafts are created: the post status is fixed to `"draft"`.
 * Errors from WordPress (for example 401, 403, or 500) are reported with the
   message from WordPress and a hint.

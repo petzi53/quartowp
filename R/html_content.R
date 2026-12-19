@@ -3,7 +3,8 @@
 #' Takes the main part of the document without the title block. The
 #' document should come from [html_read()], so that the source code of
 #' executed code cells is already removed. Blank lines are collapsed (see
-#' [html_collapse_blank_lines()]).
+#' [html_collapse_blank_lines()]). The `<section>` elements are removed
+#' (see [html_unwrap_sections()]); the document is changed in place.
 #'
 #' @param html An `xml_document`, see [html_read()].
 #'
@@ -11,6 +12,8 @@
 #'
 #' @keywords internal
 html_content <- function(html) {
+    html_unwrap_sections(html)
+
     main <- xml2::xml_find_first(html, "//main")
 
     content <- xml2::xml_children(main)

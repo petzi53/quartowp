@@ -25,8 +25,10 @@ test_that("html_content extracts the main content from rendered HTML", {
     result <- html_content(html_read(html))
 
     expect_type(result, "character")
-    expect_match(result, "<h2>Test heading</h2>", fixed = TRUE)
+    # The section id moved to the heading, the section itself is gone
+    expect_match(result, '<h2 id="first-section">Test heading</h2>', fixed = TRUE)
     expect_match(result, "<p>Test paragraph.</p>", fixed = TRUE)
+    expect_false(grepl("<section", result, fixed = TRUE))
 
     expect_false(grepl("Test title", result, fixed = TRUE))
     expect_false(grepl("<html>", result, fixed = TRUE))

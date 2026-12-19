@@ -16,6 +16,7 @@ A character string containing the HTML content for the post.
 Takes the main part of the document without the title block. The
 document should come from \code{\link[=html_read]{html_read()}}, so that the source code of
 executed code cells is already removed. Blank lines are collapsed (see
-\code{\link[=html_collapse_blank_lines]{html_collapse_blank_lines()}}).
+\code{\link[=html_collapse_blank_lines]{html_collapse_blank_lines()}}). The \verb{<section>} elements are removed
+(see \code{\link[=html_unwrap_sections]{html_unwrap_sections()}}); the document is changed in place.
 }
 \keyword{internal}
