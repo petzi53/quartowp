@@ -32,3 +32,61 @@ test_that("html_content extracts the main content from rendered HTML", {
     expect_false(grepl("<html>", result, fixed = TRUE))
     expect_false(grepl("<head>", result, fixed = TRUE))
 })
+
+test_that("html_content keeps tables, also when their code is removed", {
+    html <- tempfile(fileext = ".html")
+
+    # Table as Quarto renders it: inside a cell, after the folded code
+    writeLines(
+        c(
+            "<!DOCTYPE html>",
+            "<html>",
+            "<head><title>Test</title></head>",
+            "<body>",
+            "<main>",
+            "<header><h1 class=\"title\">Test title</h1></header>",
+            "<p>Text before the table.</p>",
+            "<div id=\"tbl-cars\" class=\"quarto-float\">",
+            "<div class=\"cell\">",
+            "<details class=\"code-fold\">",
+            "<summary>Show the code</summary>",
+            "<div class=\"sourceCode cell-code\"><pre><code>knitr::kable(cars)</code></pre></div>",
+            "</details>",
+            "<div class=\"cell-output-display\">",
+            "<table class=\"caption-top table table-sm table-striped small\">",
+            "<caption>Cars</caption>",
+            "<thead><tr><th>speed</th><th>dist</th></tr></thead>",
+            "<tbody><tr><td>4</td><td>2</td></tr>",
+            "<tr><td>7</td><td>4</td></tr></tbody>",
+            "</table>",
+            "</div>",
+            "</div>",
+            "</div>",
+            "</main>",
+            "</body>",
+            "</html>"
+        ),
+        html
+    )
+
+    result <- html_content(html)
+    parsed <- xml2::read_html(result)
+
+    # The table is complete: caption, header cells, body rows and cells
+    expect_length(xml2::xml_find_all(parsed, "//table"), 1)
+    expect_length(xml2::xml_find_all(parsed, "//table/caption"), 1)
+    expect_length(xml2::xml_find_all(parsed, "//thead//th"), 2)
+    expect_length(xml2::xml_find_all(parsed, "//tbody/tr"), 2)
+    expect_length(xml2::xml_find_all(parsed, "//tbody//td"), 4)
+
+    # The Bootstrap classes stay unchanged (decision for stage 5)
+    expect_match(
+        result,
+        '<table class="caption-top table table-sm table-striped small">',
+        fixed = TRUE
+    )
+
+    # The code is gone, the text around the table stays
+    expect_false(grepl("knitr::kable", result, fixed = TRUE))
+    expect_match(result, "Text before the table.", fixed = TRUE)
+})
