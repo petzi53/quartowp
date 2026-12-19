@@ -22,7 +22,7 @@ test_that("html_content extracts the main content from rendered HTML", {
         html
     )
 
-    result <- html_content(html)
+    result <- html_content(html_read(html))
 
     expect_type(result, "character")
     expect_match(result, "<h2>Test heading</h2>", fixed = TRUE)
@@ -69,7 +69,7 @@ test_that("html_content keeps tables, also when their code is removed", {
         html
     )
 
-    result <- html_content(html)
+    result <- html_content(html_read(html))
     parsed <- xml2::read_html(result)
 
     # The table is complete: caption, header cells, body rows and cells
@@ -89,4 +89,27 @@ test_that("html_content keeps tables, also when their code is removed", {
     # The code is gone, the text around the table stays
     expect_false(grepl("knitr::kable", result, fixed = TRUE))
     expect_match(result, "Text before the table.", fixed = TRUE)
+})
+
+test_that("html_content turns a changed document into the post content", {
+    html <- tempfile(fileext = ".html")
+
+    writeLines(
+        c(
+            "<html><body><main>",
+            "<header><h1 class=\"title\">Test title</h1></header>",
+            "<p>Text.</p>",
+            "<p><img src=\"plot.png\"></p>",
+            "</main></body></html>"
+        ),
+        html
+    )
+
+    doc <- html_read(html)
+    html_replace_images(doc, c("plot.png" = "https://wp.example/plot.png"))
+    result <- html_content(doc)
+
+    # Changes made after reading end up in the content
+    expect_match(result, 'src="https://wp.example/plot.png"', fixed = TRUE)
+    expect_false(grepl('src="plot.png"', result, fixed = TRUE))
 })

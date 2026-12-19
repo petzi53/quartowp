@@ -4,16 +4,17 @@
 \alias{html_content}
 \title{Extract the post content from rendered Quarto HTML}
 \usage{
-html_content(file)
+html_content(html)
 }
 \arguments{
-\item{file}{Path to a rendered HTML file.}
+\item{html}{An \code{xml_document}, see \code{\link[=html_read]{html_read()}}.}
 }
 \value{
 A character string containing the HTML content for the post.
 }
 \description{
-Reads the main part of the document without the title block and without
-the source code of executed code cells (see \code{\link[=html_remove_code]{html_remove_code()}}).
+Takes the main part of the document without the title block. The
+document should come from \code{\link[=html_read]{html_read()}}, so that the source code of
+executed code cells is already removed.
 }
 \keyword{internal}

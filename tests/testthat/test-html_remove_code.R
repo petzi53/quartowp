@@ -118,7 +118,7 @@ test_that("html_content removes executed code but keeps tables and figures", {
         html
     )
 
-    result <- html_content(html)
+    result <- html_content(html_read(html))
 
     expect_false(grepl("secret_code()", result, fixed = TRUE))
     expect_match(result, "Intro text.", fixed = TRUE)

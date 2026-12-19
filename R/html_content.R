@@ -1,18 +1,15 @@
 #' Extract the post content from rendered Quarto HTML
 #'
-#' Reads the main part of the document without the title block and without
-#' the source code of executed code cells (see [html_remove_code()]).
+#' Takes the main part of the document without the title block. The
+#' document should come from [html_read()], so that the source code of
+#' executed code cells is already removed.
 #'
-#' @param file Path to a rendered HTML file.
+#' @param html An `xml_document`, see [html_read()].
 #'
 #' @return A character string containing the HTML content for the post.
 #'
 #' @keywords internal
-html_content <- function(file) {
-    html <- xml2::read_html(file)
-
-    html_remove_code(html)
-
+html_content <- function(html) {
     main <- xml2::xml_find_first(html, "//main")
 
     content <- xml2::xml_children(main)

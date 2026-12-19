@@ -59,7 +59,7 @@ wp_publish <- function(input = NULL, status = "draft") {
     title <- html_title(rendered)
 
     # Extract the HTML content for the WordPress post body.
-    content <- html_content(rendered)
+    content <- html_content(html_read(rendered))
 
     # Create the result object.
     payload <- wp_post_data(title, content, status)
