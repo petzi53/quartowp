@@ -11,4 +11,3 @@ wp_post_request <- function(url, credentials, data) {
     )
     request
 }
-q
